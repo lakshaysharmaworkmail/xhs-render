@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XHS Scraper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red:  #FF2442;
+  --red2: #ff5c72;
+  --bg:   #0b0b0b;
+  --c1:   #141414;
+  --c2:   #1a1a1a;
+  --c3:   #222;
+  --c4:   #2e2e2e;
+  --text: #e4e4e4;
+  --sub:  #6a6a6a;
+  --dim:  #3a3a3a;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 40px;
+  border-bottom: 1px solid var(--c3);
+  background: rgba(11,11,11,.92);
+  backdrop-filter: blur(12px);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { display: flex; align-items: center; gap: 11px; }
+.logo-box {
+  width: 33px; height: 33px; border-radius: 8px;
+  background: var(--red); display: grid; place-items: center;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 15px; color: #fff;
+  box-shadow: 0 3px 12px #ff244430;
+}
+.logo-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; }
+.logo-text span { color: var(--red); }
+
+.pill {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 13px; border-radius: 20px;
+  background: var(--c1); border: 1px solid var(--c3);
+  font-size: 11.5px; color: var(--sub);
+}
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); transition: all .4s; }
+.dot.live { background: #22c55e; box-shadow: 0 0 0 3px #22c55e22; animation: pulse 2s infinite; }
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 3px #22c55e22; }
+  50%      { box-shadow: 0 0 0 6px #22c55e11; }
+}
+
+.page { max-width: 1160px; margin: 0 auto; padding: 38px 40px 80px; }
+
+/* Input card */
+.icard {
+  background: var(--c1); border: 1px solid var(--c3);
+  border-radius: 16px; padding: 26px; margin-bottom: 22px;
+}
+.lbl {
+  font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--sub);
+  margin-bottom: 12px;
+}
+
+textarea {
+  width: 100%; min-height: 118px;
+  background: var(--c2); border: 1px solid var(--c3);
+  border-radius: 10px; color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 13px; line-height: 1.8;
+  padding: 13px 15px; resize: vertical; outline: none;
+  transition: border-color .2s;
+}
+textarea:focus { border-color: var(--red2); }
+textarea::placeholder { color: var(--dim); }
+
+.row { display: flex; align-items: center; gap: 10px; margin-top: 13px; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 22px; border-radius: 8px; border: none; cursor: pointer;
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12.5px;
+  letter-spacing: .06em; text-transform: uppercase; transition: all .18s;
+}
+.btn-red { background: var(--red); color: #fff; }
+.btn-red:hover:not(:disabled) {
+  background: var(--red2); transform: translateY(-1px);
+  box-shadow: 0 6px 22px #ff244432;
+}
+.btn-red:disabled { opacity: .4; cursor: not-allowed; }
+.btn-g {
+  background: transparent; color: var(--sub);
+  border: 1px solid var(--c3); padding: 9px 18px;
+}
+.btn-g:hover { color: var(--text); border-color: var(--c4); }
+
+/* progress */
+.prog { margin-top: 15px; display: none; }
+.prog.show { display: block; }
+.prog-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.prog-txt { font-size: 12px; color: var(--sub); }
+.track { height: 3px; background: var(--c3); border-radius: 9px; overflow: hidden; }
+.fill  { height: 100%; background: var(--red); width: 0%; transition: width .5s; box-shadow: 0 0 10px #ff244460; }
+
+/* stats */
+.sstrip { display: none; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+.sbox {
+  background: var(--c1); border: 1px solid var(--c3);
+  border-radius: 10px; padding: 12px 18px; flex: 1; min-width: 90px;
+}
+.snum { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; }
+.slbl { font-size: 11px; color: var(--sub); margin-top: 2px; }
+.sbox.r .snum { color: var(--red); }
+
+/* export */
+.ebar { display: none; gap: 8px; margin-bottom: 20px; }
+
+/* grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+  gap: 16px;
+}
+
+/* post card */
+.card {
+  background: var(--c1); border: 1px solid var(--c3);
+  border-radius: 14px; overflow: hidden;
+  animation: up .32s ease both;
+  transition: border-color .2s, transform .22s, box-shadow .22s;
+}
+.card:hover {
+  border-color: var(--c4); transform: translateY(-3px);
+  box-shadow: 0 14px 44px #0009;
+}
+@keyframes up {
+  from { opacity:0; transform:translateY(15px); }
+  to   { opacity:1; transform:none; }
+}
+
+.cimgs { display: flex; gap: 1.5px; height: 148px; overflow: hidden; background: #0e0e0e; }
+.cimgs img { flex:1; min-width:0; object-fit:cover; transition: transform .35s; }
+.card:hover .cimgs img { transform: scale(1.05); }
+.noimg { flex:1; display:grid; place-items:center; font-size:36px; color:#1e1e1e; }
+
+.cbody { padding: 15px; }
+
+.cmeta { display:flex; align-items:center; gap:9px; margin-bottom:11px; }
+.av {
+  width:29px; height:29px; border-radius:50%; object-fit:cover;
+  background:var(--c3); flex-shrink:0;
+}
+.avph {
+  width:29px; height:29px; border-radius:50%; flex-shrink:0;
+  background: linear-gradient(135deg, var(--red), #ff8fa0);
+  display:grid; place-items:center;
+  font-family:'Syne',sans-serif; font-weight:800; font-size:12px; color:#fff;
+}
+.cname { font-size:13px; font-weight:500; }
+.cdate { font-size:11px; color:var(--sub); margin-top:1px; }
+
+.ctitle {
+  font-family:'Syne',sans-serif; font-weight:700; font-size:14px;
+  line-height:1.45; margin-bottom:8px;
+}
+.cdesc {
+  font-size:12.5px; color:var(--sub); line-height:1.6; margin-bottom:11px;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+}
+.ctags { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:11px; }
+.ctag {
+  background:var(--c2); border:1px solid var(--c3);
+  border-radius:20px; padding:2px 9px;
+  font-size:11px; color:var(--red2);
+}
+.cstats {
+  display:flex; gap:14px; padding-top:11px;
+  border-top:1px solid var(--c3);
+}
+.cs { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--sub); }
+.clink {
+  display:inline-flex; align-items:center; gap:5px;
+  margin-top:11px; font-size:11.5px; color:var(--dim);
+  text-decoration:none; transition:color .15s;
+}
+.clink:hover { color:var(--red); }
+
+/* error */
+.ecard {
+  background:#110708; border:1px solid #2b1010;
+  border-radius:14px; padding:18px; animation:up .3s ease;
+}
+.eurl { font-size:12px; color:var(--sub); word-break:break-all; }
+.emsg { font-size:12px; color:#ff5c5c; margin-top:6px; }
+
+/* empty */
+.empty { text-align:center; padding:90px 20px; color:var(--sub); }
+.ei { font-size:52px; opacity:.25; margin-bottom:14px; }
+.empty h3 { font-family:'Syne',sans-serif; font-size:17px; margin-bottom:8px; }
+.empty p { font-size:13px; color:var(--dim); }
+
+/* toast */
+.toast {
+  position:fixed; bottom:22px; right:22px;
+  background:var(--c1); border:1px solid var(--c3);
+  border-radius:10px; padding:11px 18px;
+  font-size:13px; z-index:9999;
+  box-shadow:0 8px 30px #000a;
+  animation:up .22s ease;
+}
+.toast.ok  { border-color:#14532d; }
+.toast.err { border-color:#7f1d1d; }
+
+/* sleep warning */
+.warn {
+  background:#1c1400; border:1px solid #4a3800;
+  border-radius:10px; padding:12px 18px; margin-bottom:20px;
+  font-size:13px; color:#f5c542; line-height:1.6; display:none;
+}
+.warn.show { display:block; }
+
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-thumb { background:var(--c3); border-radius:3px; }
+
+@media(max-width:680px){
+  nav { padding:14px 18px; }
+  .page { padding:22px 18px 60px; }
+  .grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-box">小</div>
+    <div class="logo-text">XHS <span>Scraper</span></div>
+  </div>
+  <div class="pill">
+    <div class="dot" id="dot"></div>
+    <span id="stxt">Connecting…</span>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Render sleep warning -->
+  <div class="warn" id="warn">
+    ⏳ <b>Render free plan:</b> Server pehli request pe 30-60 second jagta hai (cold start).
+    Ek baar jag gaya toh theek kaam karta hai. Thoda wait karein!
+  </div>
+
+  <!-- Input -->
+  <div class="icard">
+    <div class="lbl">XHS Post URLs — Ek per line</div>
+    <textarea id="urlBox"
+      placeholder="https://www.xiaohongshu.com/explore/64f3a1b2000000001e03c5d7&#10;https://www.xiaohongshu.com/explore/..."></textarea>
+
+    <div class="row">
+      <button class="btn btn-red" id="scrapeBtn" onclick="go()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Scrape Karein
+      </button>
+      <button class="btn btn-g" onclick="clear_()">🗑 Clear</button>
+      <span style="font-size:11.5px;color:var(--dim);margin-left:4px">Ctrl+Enter</span>
+    </div>
+
+    <div class="prog" id="prog">
+      <div class="prog-row">
+        <div class="prog-txt" id="ptxt">Processing…</div>
+      </div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="sstrip" id="ss">
+    <div class="sbox r"><div class="snum" id="sA">0</div><div class="slbl">Total</div></div>
+    <div class="sbox">  <div class="snum" id="sO">0</div><div class="slbl">✅ Success</div></div>
+    <div class="sbox">  <div class="snum" id="sF">0</div><div class="slbl">❌ Failed</div></div>
+    <div class="sbox">  <div class="snum" id="sI">0</div><div class="slbl">🖼 Images</div></div>
+  </div>
+
+  <!-- Export -->
+  <div class="ebar" id="eb">
+    <button class="btn btn-g" onclick="dlJSON()">⬇ JSON</button>
+    <button class="btn btn-g" onclick="dlCSV()">⬇ CSV</button>
+  </div>
+
+  <!-- Results -->
+  <div id="grid" class="grid"></div>
+
+  <div class="empty" id="emp">
+    <div class="ei">🔍</div>
+    <h3>Tayyar hai</h3>
+    <p>Upar XHS post URLs paste karein aur Scrape Karein dabayein</p>
+  </div>
+
+</div>
+
+<script>
+// Same origin — works on Render automatically
+const API = window.location.origin;
+let data = [];
+
+// ── Status check ──────────────────────────────────────────────────────────
+async function ping() {
+  try {
+    const r = await fetch(`${API}/api/status`, { signal: AbortSignal.timeout(5000) });
+    if (r.ok) {
+      dot("live");
+      set("stxt", "Live ✓");
+      hide("warn");
+    }
+  } catch {
+    dot("");
+    set("stxt", "Server sone gaya — wait karein…");
+    show("warn");
+  }
+}
+ping();
+setInterval(ping, 12000);
+
+// ── Main scrape ───────────────────────────────────────────────────────────
+async function go() {
+  const raw = q("urlBox").value.trim();
+  if (!raw) return toast("URL paste karein pehle!", "err");
+
+  const urls = raw.split("\n").map(u => u.trim()).filter(Boolean);
+  if (!urls.length) return toast("Valid URL nahi mili", "err");
+
+  const btn = q("scrapeBtn");
+  btn.disabled = true;
+  btn.textContent = "Scraping…";
+
+  prog(true, `${urls.length} URL${urls.length > 1 ? "s" : ""} bhej rahe hain…`);
+  fill(12);
+  hide("emp");
+
+  try {
+    const res = await fetch(`${API}/api/scrape`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ urls }),
+    });
+
+    fill(80);
+
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.error || `HTTP ${res.status}`);
+    }
+
+    const json = await res.json();
+    fill(100);
+    await wait(400);
+    prog(false);
+
+    data = json.results || [];
+    render(data);
+
+    const ok = data.filter(r => r.status === "ok").length;
+    toast(`${ok} post scraped!`, "ok");
+  } catch (err) {
+    prog(false);
+    toast("Error: " + err.message, "err");
+    show("emp");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Scrape Karein`;
+  }
+}
+
+// ── Render results ────────────────────────────────────────────────────────
+function render(results) {
+  const ok   = results.filter(r => r.status === "ok");
+  const fail = results.filter(r => r.status === "error");
+  const imgs = ok.reduce((a, r) => a + (r.images || []).length, 0);
+
+  set("sA", results.length);
+  set("sO", ok.length);
+  set("sF", fail.length);
+  set("sI", imgs);
+  q("ss").style.display = "flex";
+  q("eb").style.display = results.length ? "flex" : "none";
+
+  const grid = q("grid");
+  grid.innerHTML = "";
+
+  if (!results.length) { show("emp"); return; }
+
+  results.forEach((r, i) => {
+    grid.insertAdjacentHTML("beforeend",
+      r.status === "ok" ? postCard(r, i) : errCard(r));
+  });
+}
+
+function postCard(r, i) {
+  const imgs = (r.images || []).slice(0, 3);
+  const strip = imgs.length
+    ? imgs.map(s => `<img src="${s}" loading="lazy" onerror="this.style.display='none'">`).join("")
+    : `<div class="noimg">📷</div>`;
+
+  const av = r.avatar
+    ? `<img class="av" src="${r.avatar}" onerror="this.outerHTML='<div class=avph>${x((r.author||'?')[0].toUpperCase())}</div>'">`
+    : `<div class="avph">${x((r.author||"?")[0].toUpperCase())}</div>`;
+
+  const tags = (r.tags||[]).slice(0,5)
+    .map(t => `<span class="ctag">${x(t)}</span>`).join("");
+
+  return `<div class="card" style="animation-delay:${i*50}ms">
+  <div class="cimgs">${strip}</div>
+  <div class="cbody">
+    <div class="cmeta">${av}
+      <div>
+        <div class="cname">${x(r.author||"—")}</div>
+        <div class="cdate">${x(r.published||"")}</div>
+      </div>
+    </div>
+    <div class="ctitle">${x(r.title||"(No title)")}</div>
+    ${r.description?`<div class="cdesc">${x(r.description)}</div>`:""}
+    ${tags?`<div class="ctags">${tags}</div>`:""}
+    <div class="cstats">
+      <div class="cs">❤️ ${x(r.likes||"0")}</div>
+      <div class="cs">🔖 ${x(r.collects||"0")}</div>
+      <div class="cs">💬 ${x(r.comments||"0")}</div>
+    </div>
+    <a class="clink" href="${r.url}" target="_blank" rel="noopener">↗ XHS pe dekho</a>
+  </div>
+</div>`;
+}
+
+function errCard(r) {
+  return `<div class="ecard">
+  <div style="font-size:12px;font-weight:600;color:#ff5c5c;margin-bottom:6px">❌ Failed</div>
+  <div class="eurl">${x(r.url)}</div>
+  <div class="emsg">${x(r.error||"Unknown error")}</div>
+</div>`;
+}
+
+// ── Clear ─────────────────────────────────────────────────────────────────
+function clear_() {
+  q("urlBox").value = "";
+  q("grid").innerHTML = "";
+  q("ss").style.display = "none";
+  q("eb").style.display = "none";
+  show("emp");
+  data = [];
+}
+
+// ── Export ────────────────────────────────────────────────────────────────
+function dlJSON() {
+  if (!data.length) return toast("Pehle scrape karein");
+  dl(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), "xhs_data.json");
+  toast("JSON download ho raha hai", "ok");
+}
+function dlCSV() {
+  const ok = data.filter(r => r.status === "ok");
+  if (!ok.length) return toast("Success results nahi hain");
+  const cols = ["id","title","author","published","likes","collects","comments","tags","images","url"];
+  const rows = ok.map(r =>
+    cols.map(c => {
+      const v = Array.isArray(r[c]) ? r[c].join(" | ") : (r[c]||"");
+      return `"${String(v).replace(/"/g,'""')}"`;
+    }).join(",")
+  );
+  dl(new Blob(["\ufeff"+[cols.join(","),...rows].join("\n")],{type:"text/csv"}), "xhs_data.csv");
+  toast("CSV download ho raha hai", "ok");
+}
+function dl(blob, name) {
+  Object.assign(document.createElement("a"),
+    {href:URL.createObjectURL(blob),download:name}).click();
+}
+
+// ── Tiny helpers ──────────────────────────────────────────────────────────
+const q    = (id) => document.getElementById(id);
+const set  = (id, v) => { q(id).textContent = v; };
+const show = (id) => { q(id).style.display = "block"; };
+const hide = (id) => { q(id).style.display = "none"; };
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const x    = (s)  => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const fill = (p)  => { q("fill").style.width = p + "%"; };
+const dot  = (cls) => {
+  q("dot").className = "dot " + cls;
+};
+
+function prog(show_, txt="") {
+  q("prog").classList.toggle("show", show_);
+  if (txt) set("ptxt", txt);
+}
+function toast(msg, type="") {
+  const el = Object.assign(document.createElement("div"),
+    {className:"toast "+type, textContent:msg});
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey && e.key === "Enter") go();
+});
+</script>
+</body>
+</html>
